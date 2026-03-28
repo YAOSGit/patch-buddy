@@ -1,0 +1,95 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import chalk from 'chalk';
+import { loadManifest, patchesDir, saveManifest } from '../core/Manifest/index.js';
+import { hashContent } from '../core/Hash/index.js';
+import { applyStack } from '../core/Patcher/index.js';
+import type { PatchStackEntry } from '../core/Patcher/index.js';
+import { createPatchWatcher } from '../core/Watcher/index.js';
+import type { WatcherHandle } from '../core/Watcher/index.js';
+
+export type WatchOptions = {
+	conflictMarkers?: boolean;
+};
+
+export function runWatch(
+	projectRoot: string,
+	options: WatchOptions = {},
+): WatcherHandle {
+	const manifest = loadManifest(projectRoot);
+	const targetPaths: string[] = [];
+	const expectedHashes = new Map<string, string>();
+
+	for (const file of Object.values(manifest.files)) {
+		const abs = path.resolve(projectRoot, file.targetPath);
+		targetPaths.push(abs);
+	}
+
+	if (targetPaths.length === 0) {
+		console.log(chalk.yellow('No patches found. Nothing to watch.'));
+		return { stop: () => {} };
+	}
+
+	console.log(chalk.green(`Watching ${targetPaths.length} file(s) for changes...`));
+
+	const handle = createPatchWatcher(targetPaths, (changedPath: string) => {
+		const currentManifest = loadManifest(projectRoot);
+
+		const entry = Object.entries(currentManifest.files).find(([, file]) => {
+			const abs = path.resolve(projectRoot, file.targetPath);
+			return abs === changedPath;
+		});
+
+		if (!entry) return;
+		const [slug, file] = entry;
+
+		const content = fs.readFileSync(changedPath, 'utf-8');
+		const contentHash = hashContent(content);
+
+		if (expectedHashes.get(changedPath) === contentHash) {
+			expectedHashes.delete(changedPath);
+			return;
+		}
+
+		console.log(chalk.cyan(`Change detected: ${file.targetPath}`));
+
+		const patchDir = path.join(patchesDir(projectRoot), slug);
+		const stack: PatchStackEntry[] = file.patches.map((p) => {
+			const patchFiles = fs.readdirSync(patchDir).filter((f) => f.startsWith(`${p.id}-`));
+			const diff = patchFiles.length > 0
+				? fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8')
+				: '';
+			return { enabled: p.enabled, diff };
+		});
+
+		const result = applyStack(content, stack);
+
+		if (result.failedAt !== null) {
+			const failedPatch = file.patches[result.failedAt]!;
+			console.log(chalk.red(`  Conflict: patch ${failedPatch.id}-${failedPatch.name} failed to apply`));
+			failedPatch.status = 'conflicted';
+
+			if (options.conflictMarkers) {
+				const markerContent = `<<<<<<< CURRENT\n${content}=======\n${result.content}\n>>>>>>> PATCHED\n`;
+				fs.writeFileSync(changedPath, markerContent);
+				expectedHashes.set(changedPath, hashContent(markerContent));
+			}
+		} else if (result.content !== content) {
+			fs.writeFileSync(changedPath, result.content);
+			expectedHashes.set(changedPath, hashContent(result.content));
+			console.log(chalk.green(`  Rehydrated: ${file.patches.filter((p) => p.enabled).length} patch(es) applied`));
+		} else {
+			console.log(chalk.gray('  No changes after patch application'));
+		}
+
+		saveManifest(projectRoot, currentManifest);
+	});
+
+	process.on('SIGINT', () => {
+		handle.stop();
+		console.log(chalk.yellow('\nWatcher stopped.'));
+		process.exit(0);
+	});
+
+	return handle;
+}

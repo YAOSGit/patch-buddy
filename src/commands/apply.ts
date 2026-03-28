@@ -1,0 +1,61 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadManifest, patchesDir, saveManifest } from '../core/Manifest/index.js';
+import { applyStack } from '../core/Patcher/index.js';
+import type { PatchStackEntry } from '../core/Patcher/index.js';
+import { toSlug } from '../utils/slug/index.js';
+
+export type ApplyResultEntry = {
+	targetPath: string;
+	applied: number;
+	conflicted: string[];
+};
+
+export function runApply(projectRoot: string, filterFile?: string): ApplyResultEntry[] {
+	const manifest = loadManifest(projectRoot);
+	const results: ApplyResultEntry[] = [];
+
+	for (const [slug, file] of Object.entries(manifest.files)) {
+		if (filterFile && toSlug(filterFile) !== slug) continue;
+
+		const absolutePath = path.resolve(projectRoot, file.targetPath);
+		if (!fs.existsSync(absolutePath)) continue;
+
+		const content = fs.readFileSync(absolutePath, 'utf-8');
+		const patchDir = path.join(patchesDir(projectRoot), slug);
+
+		const stack: PatchStackEntry[] = file.patches.map((p) => {
+			const patchFiles = fs.readdirSync(patchDir).filter((f) => f.startsWith(`${p.id}-`));
+			const diff = patchFiles.length > 0
+				? fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8')
+				: '';
+			return { enabled: p.enabled, diff };
+		});
+
+		const result = applyStack(content, stack);
+		const conflicted: string[] = [];
+
+		if (result.failedAt !== null) {
+			for (let i = result.failedAt; i < file.patches.length; i++) {
+				const patch = file.patches[i]!;
+				if (patch.enabled) {
+					patch.status = 'conflicted';
+					conflicted.push(patch.id);
+				}
+			}
+		}
+
+		if (result.content !== content) {
+			fs.writeFileSync(absolutePath, result.content);
+		}
+
+		results.push({
+			targetPath: file.targetPath,
+			applied: file.patches.filter((p) => p.enabled && p.status === 'active').length,
+			conflicted,
+		});
+	}
+
+	saveManifest(projectRoot, manifest);
+	return results;
+}
