@@ -110,7 +110,10 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 		footer: 'priority',
 		footerOrder: 5,
 		isEnabled: notInputting,
-		execute: (deps) => deps.ui.setActiveOverlay('snap'),
+		execute: (deps) => {
+			deps.ui.setActiveOverlay('snap');
+			deps.ui.setInputActive(true);
+		},
 	},
 ];
 
