@@ -26,7 +26,7 @@ describe('runDrop', () => {
 	it('removes patch from manifest and disk', () => {
 		runDrop(tmpDir, '001');
 		const manifest = loadManifest(tmpDir);
-		expect(manifest.files['config.ts']!.patches).toHaveLength(0);
+		expect(manifest.files['config.ts']).toBeUndefined();
 
 		const patchDir = path.join(tmpDir, '.patches', 'config.ts');
 		const patches = fs.readdirSync(patchDir).filter((f) => f.endsWith('.patch'));

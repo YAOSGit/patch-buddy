@@ -73,12 +73,13 @@ export function dropPatch(manifest: Manifest, patchId: string): Manifest | null 
 		const idx = file.patches.findIndex((p) => p.id === patchId);
 		if (idx !== -1) {
 			const patches = file.patches.filter((_, i) => i !== idx);
-			return {
-				files: {
-					...manifest.files,
-					[slug]: { ...file, patches },
-				},
-			};
+			const files = { ...manifest.files };
+			if (patches.length === 0) {
+				delete files[slug];
+			} else {
+				files[slug] = { ...file, patches };
+			}
+			return { files };
 		}
 	}
 	return null;
