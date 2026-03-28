@@ -77,4 +77,35 @@ describe('patch-buddy E2E', () => {
 		const listOutput = run(['list']);
 		expect(listOutput).toContain('No patches');
 	});
+
+	it('snap --git uses HEAD as baseline', () => {
+		// Initialize a git repo in tmpDir
+		execFileSync('git', ['init'], { cwd: tmpDir });
+		execFileSync('git', ['config', 'user.email', 'test@test.com'], { cwd: tmpDir });
+		execFileSync('git', ['config', 'user.name', 'Test'], { cwd: tmpDir });
+
+		// Create and commit a file
+		fs.writeFileSync(path.join(tmpDir, 'config.ts'), 'const port = 3000;\n');
+		execFileSync('git', ['add', 'config.ts'], { cwd: tmpDir });
+		execFileSync('git', ['commit', '-m', 'init'], { cwd: tmpDir });
+
+		// Modify the file
+		fs.writeFileSync(path.join(tmpDir, 'config.ts'), 'const port = 4000;\n');
+
+		// Snap with --git (no init needed)
+		const snapOutput = run(['snap', 'config.ts', '-n', 'fix-port', '--git']);
+		expect(snapOutput).toContain('Patch created');
+
+		// Verify patch exists
+		const listOutput = run(['list']);
+		expect(listOutput).toContain('fix-port');
+
+		// Revert and verify
+		run(['revert', 'config.ts']);
+		expect(fs.readFileSync(path.join(tmpDir, 'config.ts'), 'utf-8')).toBe('const port = 3000;\n');
+
+		// Apply and verify
+		run(['apply', 'config.ts']);
+		expect(fs.readFileSync(path.join(tmpDir, 'config.ts'), 'utf-8')).toBe('const port = 4000;\n');
+	});
 });
