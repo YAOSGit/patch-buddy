@@ -7,7 +7,9 @@ import { hashContent, hashFile } from './index.js';
 describe('hashContent', () => {
 	it('returns a consistent SHA256 hex digest', () => {
 		const hash = hashContent('hello world');
-		expect(hash).toBe('b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9');
+		expect(hash).toBe(
+			'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9',
+		);
 	});
 
 	it('returns different hashes for different content', () => {

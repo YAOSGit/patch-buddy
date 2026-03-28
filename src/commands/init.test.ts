@@ -22,7 +22,12 @@ describe('runInit', () => {
 
 		runInit(tmpDir, 'src/config.ts');
 
-		const baseline = path.join(tmpDir, '.patches', 'src-config.ts', '.baseline');
+		const baseline = path.join(
+			tmpDir,
+			'.patches',
+			'src-config.ts',
+			'.baseline',
+		);
 		expect(fs.existsSync(baseline)).toBe(true);
 		expect(fs.readFileSync(baseline, 'utf-8')).toBe('const port = 3000;\n');
 	});

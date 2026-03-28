@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { applyStack, createSnapshot, getNextPatchId } from './index.js';
 import { createPatch } from '../../utils/diff/index.js';
+import { applyStack, createSnapshot, getNextPatchId } from './index.js';
 
 describe('getNextPatchId', () => {
 	it('returns 001 for empty directory', () => {
@@ -86,20 +86,17 @@ describe('applyStack', () => {
 
 		const diff = createPatch('f.ts', original, modified);
 
-		const result = applyStack(original, [
-			{ enabled: false, diff },
-		]);
+		const result = applyStack(original, [{ enabled: false, diff }]);
 		expect(result.content).toBe(original);
 		expect(result.failedAt).toBeNull();
 	});
 
 	it('reports the index of a failed patch', () => {
 		const original = 'aaa\nbbb\n';
-		const badDiff = '--- a/f.ts\n+++ b/f.ts\n@@ -1,2 +1,2 @@\n-xxx\n+yyy\n bbb\n';
+		const badDiff =
+			'--- a/f.ts\n+++ b/f.ts\n@@ -1,2 +1,2 @@\n-xxx\n+yyy\n bbb\n';
 
-		const result = applyStack(original, [
-			{ enabled: true, diff: badDiff },
-		]);
+		const result = applyStack(original, [{ enabled: true, diff: badDiff }]);
 		expect(result.failedAt).toBe(0);
 	});
 });

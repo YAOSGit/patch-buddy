@@ -3,20 +3,30 @@ import path from 'node:path';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hashContent } from '../../../core/Hash/index.js';
-import { loadManifest, patchesDir, saveManifest } from '../../../core/Manifest/index.js';
-import { applyStack } from '../../../core/Patcher/index.js';
+import {
+	loadManifest,
+	patchesDir,
+	saveManifest,
+} from '../../../core/Manifest/index.js';
 import type { PatchStackEntry } from '../../../core/Patcher/index.js';
-import { createPatchWatcher } from '../../../core/Watcher/index.js';
+import { applyStack } from '../../../core/Patcher/index.js';
 import type { WatcherHandle } from '../../../core/Watcher/index.js';
+import { createPatchWatcher } from '../../../core/Watcher/index.js';
+import type {
+	WatcherContextValue,
+	WatcherEvent,
+} from '../../hooks/useWatcher/index.js';
 import { WatcherContext } from '../../hooks/useWatcher/index.js';
-import type { WatcherContextValue, WatcherEvent } from '../../hooks/useWatcher/index.js';
 
 export type WatcherProviderProps = {
 	projectRoot: string;
 	children: React.ReactNode;
 };
 
-export const WatcherProvider: React.FC<WatcherProviderProps> = ({ projectRoot, children }) => {
+export const WatcherProvider: React.FC<WatcherProviderProps> = ({
+	projectRoot,
+	children,
+}) => {
 	const [events, setEvents] = useState<WatcherEvent[]>([]);
 	const [isRunning, setIsRunning] = useState(false);
 	const watcherRef = useRef<WatcherHandle | null>(null);
@@ -38,8 +48,9 @@ export const WatcherProvider: React.FC<WatcherProviderProps> = ({ projectRoot, c
 
 		const handle = createPatchWatcher(targetPaths, (changedPath: string) => {
 			const currentManifest = loadManifest(projectRoot);
-			const entry = Object.entries(currentManifest.files).find(([, file]) =>
-				path.resolve(projectRoot, file.targetPath) === changedPath,
+			const entry = Object.entries(currentManifest.files).find(
+				([, file]) =>
+					path.resolve(projectRoot, file.targetPath) === changedPath,
 			);
 
 			if (!entry) return;
@@ -55,10 +66,13 @@ export const WatcherProvider: React.FC<WatcherProviderProps> = ({ projectRoot, c
 
 			const patchDir = path.join(patchesDir(projectRoot), slug);
 			const stack: PatchStackEntry[] = file.patches.map((p) => {
-				const patchFiles = fs.readdirSync(patchDir).filter((f) => f.startsWith(`${p.id}-`));
-				const diff = patchFiles.length > 0
-					? fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8')
-					: '';
+				const patchFiles = fs
+					.readdirSync(patchDir)
+					.filter((f) => f.startsWith(`${p.id}-`));
+				const diff =
+					patchFiles.length > 0
+						? fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8')
+						: '';
 				return { enabled: p.enabled, diff };
 			});
 
@@ -109,8 +123,6 @@ export const WatcherProvider: React.FC<WatcherProviderProps> = ({ projectRoot, c
 	);
 
 	return (
-		<WatcherContext.Provider value={value}>
-			{children}
-		</WatcherContext.Provider>
+		<WatcherContext.Provider value={value}>{children}</WatcherContext.Provider>
 	);
 };

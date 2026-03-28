@@ -27,7 +27,9 @@ describe('runSnap', () => {
 
 		const slug = 'config.ts';
 		const patchDir = path.join(tmpDir, '.patches', slug);
-		const patches = fs.readdirSync(patchDir).filter((f) => f.endsWith('.patch'));
+		const patches = fs
+			.readdirSync(patchDir)
+			.filter((f) => f.endsWith('.patch'));
 		expect(patches).toHaveLength(1);
 		expect(patches[0]).toMatch(/^001-fix-port\.patch$/);
 

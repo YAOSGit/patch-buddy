@@ -1,6 +1,12 @@
 #!/usr/bin/env node
+import {
+	createCLI,
+	fatalError,
+	formatError,
+	getExitCode,
+	runIfMain,
+} from '@yaos-git/toolkit/cli';
 import chalk from 'chalk';
-import { createCLI, fatalError, formatError, getExitCode, runIfMain } from '@yaos-git/toolkit/cli';
 import { runApply } from '../commands/apply.js';
 import { runDrop } from '../commands/drop.js';
 import { runInit } from '../commands/init.js';
@@ -17,7 +23,8 @@ export async function runCLI(
 ): Promise<void> {
 	const { program } = createCLI({
 		name: 'patch-buddy',
-		description: 'Universal volatile state manager — persistent, toggleable patch layers for any file',
+		description:
+			'Universal volatile state manager — persistent, toggleable patch layers for any file',
 		version: __CLI_VERSION__,
 	});
 
@@ -37,10 +44,12 @@ export async function runCLI(
 		.requiredOption('-n, --name <name>', 'Patch name')
 		.option('--git', 'Use git HEAD as baseline')
 		.option('--base <path>', 'Use a specific file as baseline')
-		.action((file: string, opts: { name: string; git?: boolean; base?: string }) => {
-			runSnap(process.cwd(), file, opts);
-			console.log(chalk.green(`Patch created for ${file}`));
-		});
+		.action(
+			(file: string, opts: { name: string; git?: boolean; base?: string }) => {
+				runSnap(process.cwd(), file, opts);
+				console.log(chalk.green(`Patch created for ${file}`));
+			},
+		);
 
 	program
 		.command('list')
@@ -55,12 +64,15 @@ export async function runCLI(
 			for (const entry of entries) {
 				console.log(chalk.bold(entry.targetPath));
 				for (const p of entry.patches) {
-					const status = p.status === 'active'
-						? chalk.green('active')
-						: p.status === 'conflicted'
-							? chalk.red('conflicted')
-							: chalk.gray('disabled');
-					const indicator = p.enabled ? chalk.green('\u25cf') : chalk.gray('\u25cb');
+					const status =
+						p.status === 'active'
+							? chalk.green('active')
+							: p.status === 'conflicted'
+								? chalk.red('conflicted')
+								: chalk.gray('disabled');
+					const indicator = p.enabled
+						? chalk.green('\u25cf')
+						: chalk.gray('\u25cb');
 					console.log(`  ${indicator} ${p.id}-${p.name} [${status}]`);
 				}
 			}
@@ -92,9 +104,13 @@ export async function runCLI(
 			const results = runApply(process.cwd(), file);
 			for (const r of results) {
 				if (r.conflicted.length > 0) {
-					console.log(chalk.red(`${r.targetPath}: ${r.conflicted.length} conflict(s)`));
+					console.log(
+						chalk.red(`${r.targetPath}: ${r.conflicted.length} conflict(s)`),
+					);
 				} else {
-					console.log(chalk.green(`${r.targetPath}: ${r.applied} patch(es) applied`));
+					console.log(
+						chalk.green(`${r.targetPath}: ${r.applied} patch(es) applied`),
+					);
 				}
 			}
 		});
@@ -117,7 +133,10 @@ export async function runCLI(
 	program
 		.command('watch')
 		.description('Start foreground rehydration watcher')
-		.option('--conflict-markers', 'Write git-style conflict markers on failed patches')
+		.option(
+			'--conflict-markers',
+			'Write git-style conflict markers on failed patches',
+		)
 		.action((opts: { conflictMarkers?: boolean }) => {
 			runWatch(process.cwd(), opts);
 		});

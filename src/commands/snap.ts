@@ -1,13 +1,13 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { hashContent } from '../core/Hash/index.js';
 import {
 	addPatch,
 	ensurePatchesDir,
 	loadManifest,
 	saveManifest,
 } from '../core/Manifest/index.js';
-import { hashContent } from '../core/Hash/index.js';
 import { createSnapshot, getNextPatchId } from '../core/Patcher/index.js';
 import { toSlug } from '../utils/slug/index.js';
 
@@ -54,12 +54,14 @@ export function runSnap(
 			}
 			throw new Error(
 				`Cannot determine baseline for subsequent snap on ${filePath}. ` +
-				'Use --git or --base <path> to provide a reference.',
+					'Use --git or --base <path> to provide a reference.',
 			);
 		}
 	}
 
-	const existingFiles = fs.readdirSync(patchDir).filter((f) => f.endsWith('.patch'));
+	const existingFiles = fs
+		.readdirSync(patchDir)
+		.filter((f) => f.endsWith('.patch'));
 	const patchId = getNextPatchId(existingFiles);
 
 	const patchPath = createSnapshot({

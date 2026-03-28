@@ -1,7 +1,8 @@
+import { TUILayout } from '@yaos-git/toolkit/tui/components';
 import { Box, Text, useApp } from 'ink';
 import type React from 'react';
 import { useCallback, useMemo } from 'react';
-import { TUILayout } from '@yaos-git/toolkit/tui/components';
+import { theme } from '../theme.js';
 import { COMMANDS, CommandsProvider } from '../tui/commands/index.js';
 import type { PatchBuddyDeps } from '../tui/commands/types.js';
 import { PatchList } from '../tui/components/PatchList/index.js';
@@ -9,7 +10,6 @@ import { WatcherLog } from '../tui/components/WatcherLog/index.js';
 import { useManifest } from '../tui/hooks/useManifest/index.js';
 import { useWatcher } from '../tui/hooks/useWatcher/index.js';
 import { useUIStateContext } from '../tui/providers/UIStateProvider/index.js';
-import { theme } from '../theme.js';
 
 const HELP_SECTION_COLORS: Record<string, string> = {
 	Navigation: theme.info,
@@ -31,8 +31,16 @@ export const AppContent: React.FC = () => {
 	);
 
 	const header = (
-		<Box width="100%" borderStyle="round" borderColor="gray" paddingX={1} justifyContent="space-between">
-			<Text bold color={theme.brand}>patch-buddy</Text>
+		<Box
+			width="100%"
+			borderStyle="round"
+			borderColor="gray"
+			paddingX={1}
+			justifyContent="space-between"
+		>
+			<Text bold color={theme.brand}>
+				patch-buddy
+			</Text>
 			<Text color="gray">
 				{Object.keys(manifest.manifest.files).length} file(s) tracked
 			</Text>

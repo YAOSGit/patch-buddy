@@ -9,7 +9,9 @@ interface Hunk {
 function computeLCS(oldLines: string[], newLines: string[]): boolean[][] {
 	const m = oldLines.length;
 	const n = newLines.length;
-	const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+	const dp: number[][] = Array.from({ length: m + 1 }, () =>
+		new Array(n + 1).fill(0),
+	);
 
 	for (let i = 1; i <= m; i++) {
 		for (let j = 1; j <= n; j++) {
@@ -22,15 +24,15 @@ function computeLCS(oldLines: string[], newLines: string[]): boolean[][] {
 	}
 
 	// Backtrack to find matching positions
-	const matched: boolean[][] = [
-		Array(m).fill(false),
-		Array(n).fill(false),
-	];
+	const matched: boolean[][] = [Array(m).fill(false), Array(n).fill(false)];
 
 	let i = m;
 	let j = n;
 	while (i > 0 && j > 0) {
-		if (oldLines[i - 1] === newLines[j - 1] && dp[i][j] === dp[i - 1][j - 1] + 1) {
+		if (
+			oldLines[i - 1] === newLines[j - 1] &&
+			dp[i][j] === dp[i - 1][j - 1] + 1
+		) {
 			matched[0][i - 1] = true;
 			matched[1][j - 1] = true;
 			i--;
@@ -63,20 +65,40 @@ function computeHunks(oldLines: string[], newLines: string[]): Hunk[] {
 	let ni = 0;
 
 	while (oi < oldLines.length || ni < newLines.length) {
-		if (oi < oldLines.length && ni < newLines.length && oldMatched[oi] && newMatched[ni]) {
+		if (
+			oi < oldLines.length &&
+			ni < newLines.length &&
+			oldMatched[oi] &&
+			newMatched[ni]
+		) {
 			// Both matched — context line
-			changes.push({ type: ' ', oldIdx: oi, newIdx: ni, content: oldLines[oi] });
+			changes.push({
+				type: ' ',
+				oldIdx: oi,
+				newIdx: ni,
+				content: oldLines[oi],
+			});
 			oi++;
 			ni++;
 		} else {
 			// Flush unmatched old lines as deletions
 			while (oi < oldLines.length && !oldMatched[oi]) {
-				changes.push({ type: '-', oldIdx: oi, newIdx: -1, content: oldLines[oi] });
+				changes.push({
+					type: '-',
+					oldIdx: oi,
+					newIdx: -1,
+					content: oldLines[oi],
+				});
 				oi++;
 			}
 			// Flush unmatched new lines as additions
 			while (ni < newLines.length && !newMatched[ni]) {
-				changes.push({ type: '+', oldIdx: -1, newIdx: ni, content: newLines[ni] });
+				changes.push({
+					type: '+',
+					oldIdx: -1,
+					newIdx: ni,
+					content: newLines[ni],
+				});
 				ni++;
 			}
 		}
@@ -208,10 +230,7 @@ export function createPatch(
 
 	if (hunks.length === 0) return '';
 
-	const lines: string[] = [
-		`--- a/${fileName}`,
-		`+++ b/${fileName}`,
-	];
+	const lines: string[] = [`--- a/${fileName}`, `+++ b/${fileName}`];
 
 	for (const hunk of hunks) {
 		lines.push(

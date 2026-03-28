@@ -41,11 +41,15 @@ describe('patch-buddy E2E', () => {
 
 		const revertOutput = run(['revert', 'config.ts']);
 		expect(revertOutput).toContain('Reverted');
-		expect(fs.readFileSync(path.join(tmpDir, 'config.ts'), 'utf-8')).toBe('const port = 3000;\n');
+		expect(fs.readFileSync(path.join(tmpDir, 'config.ts'), 'utf-8')).toBe(
+			'const port = 3000;\n',
+		);
 
 		const applyOutput = run(['apply', 'config.ts']);
 		expect(applyOutput).toContain('1 patch(es) applied');
-		expect(fs.readFileSync(path.join(tmpDir, 'config.ts'), 'utf-8')).toBe('const port = 4000;\n');
+		expect(fs.readFileSync(path.join(tmpDir, 'config.ts'), 'utf-8')).toBe(
+			'const port = 4000;\n',
+		);
 	});
 
 	it('toggle disables and re-enables a patch', () => {

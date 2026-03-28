@@ -8,7 +8,10 @@ export type AppProvidersProps = {
 	children: React.ReactNode;
 };
 
-export const AppProviders: React.FC<AppProvidersProps> = ({ projectRoot, children }) => {
+export const AppProviders: React.FC<AppProvidersProps> = ({
+	projectRoot,
+	children,
+}) => {
 	return (
 		<ManifestProvider projectRoot={projectRoot}>
 			<WatcherProvider projectRoot={projectRoot}>

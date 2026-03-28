@@ -1,12 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import chalk from 'chalk';
-import { loadManifest, patchesDir, saveManifest } from '../core/Manifest/index.js';
 import { hashContent } from '../core/Hash/index.js';
-import { applyStack } from '../core/Patcher/index.js';
+import {
+	loadManifest,
+	patchesDir,
+	saveManifest,
+} from '../core/Manifest/index.js';
 import type { PatchStackEntry } from '../core/Patcher/index.js';
-import { createPatchWatcher } from '../core/Watcher/index.js';
+import { applyStack } from '../core/Patcher/index.js';
 import type { WatcherHandle } from '../core/Watcher/index.js';
+import { createPatchWatcher } from '../core/Watcher/index.js';
 
 export type WatchOptions = {
 	conflictMarkers?: boolean;
@@ -30,7 +34,9 @@ export function runWatch(
 		return { stop: () => {} };
 	}
 
-	console.log(chalk.green(`Watching ${targetPaths.length} file(s) for changes...`));
+	console.log(
+		chalk.green(`Watching ${targetPaths.length} file(s) for changes...`),
+	);
 
 	const handle = createPatchWatcher(targetPaths, (changedPath: string) => {
 		const currentManifest = loadManifest(projectRoot);
@@ -55,10 +61,13 @@ export function runWatch(
 
 		const patchDir = path.join(patchesDir(projectRoot), slug);
 		const stack: PatchStackEntry[] = file.patches.map((p) => {
-			const patchFiles = fs.readdirSync(patchDir).filter((f) => f.startsWith(`${p.id}-`));
-			const diff = patchFiles.length > 0
-				? fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8')
-				: '';
+			const patchFiles = fs
+				.readdirSync(patchDir)
+				.filter((f) => f.startsWith(`${p.id}-`));
+			const diff =
+				patchFiles.length > 0
+					? fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8')
+					: '';
 			return { enabled: p.enabled, diff };
 		});
 
@@ -66,7 +75,11 @@ export function runWatch(
 
 		if (result.failedAt !== null) {
 			const failedPatch = file.patches[result.failedAt]!;
-			console.log(chalk.red(`  Conflict: patch ${failedPatch.id}-${failedPatch.name} failed to apply`));
+			console.log(
+				chalk.red(
+					`  Conflict: patch ${failedPatch.id}-${failedPatch.name} failed to apply`,
+				),
+			);
 			failedPatch.status = 'conflicted';
 
 			if (options.conflictMarkers) {
@@ -77,7 +90,11 @@ export function runWatch(
 		} else if (result.content !== content) {
 			fs.writeFileSync(changedPath, result.content);
 			expectedHashes.set(changedPath, hashContent(result.content));
-			console.log(chalk.green(`  Rehydrated: ${file.patches.filter((p) => p.enabled).length} patch(es) applied`));
+			console.log(
+				chalk.green(
+					`  Rehydrated: ${file.patches.filter((p) => p.enabled).length} patch(es) applied`,
+				),
+			);
 		} else {
 			console.log(chalk.gray('  No changes after patch application'));
 		}

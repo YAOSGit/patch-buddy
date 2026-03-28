@@ -12,10 +12,16 @@ export function PatchDetail({ diff }: PatchDetailProps) {
 		<Box flexDirection="column" paddingX={1}>
 			{lines.map((line, i) => {
 				let color: string | undefined;
-				if (line.startsWith('+') && !line.startsWith('+++')) color = theme.success;
-				if (line.startsWith('-') && !line.startsWith('---')) color = theme.error;
+				if (line.startsWith('+') && !line.startsWith('+++'))
+					color = theme.success;
+				if (line.startsWith('-') && !line.startsWith('---'))
+					color = theme.error;
 				if (line.startsWith('@@')) color = theme.info;
-				return <Text key={i} color={color}>{line}</Text>;
+				return (
+					<Text key={i} color={color}>
+						{line}
+					</Text>
+				);
 			})}
 		</Box>
 	);

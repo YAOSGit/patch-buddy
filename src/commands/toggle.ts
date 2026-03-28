@@ -1,4 +1,8 @@
-import { loadManifest, saveManifest, togglePatch } from '../core/Manifest/index.js';
+import {
+	loadManifest,
+	saveManifest,
+	togglePatch,
+} from '../core/Manifest/index.js';
 
 export function runToggle(projectRoot: string, patchId: string): void {
 	const manifest = loadManifest(projectRoot);

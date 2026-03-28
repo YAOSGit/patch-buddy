@@ -9,13 +9,19 @@ interface PatchListProps {
 	expandedPatchId: string | null;
 }
 
-export function PatchList({ manifest, selectedPatchId, expandedPatchId }: PatchListProps) {
+export function PatchList({
+	manifest,
+	selectedPatchId,
+	expandedPatchId,
+}: PatchListProps) {
 	const fileEntries = Object.entries(manifest.files);
 
 	if (fileEntries.length === 0) {
 		return (
 			<Box padding={1}>
-				<Text color="gray">No patches. Use "patch-buddy init &lt;file&gt;" to start.</Text>
+				<Text color="gray">
+					No patches. Use "patch-buddy init &lt;file&gt;" to start.
+				</Text>
 			</Box>
 		);
 	}
@@ -24,14 +30,17 @@ export function PatchList({ manifest, selectedPatchId, expandedPatchId }: PatchL
 		<Box flexDirection="column">
 			{fileEntries.map(([slug, file]) => (
 				<Box key={slug} flexDirection="column" marginBottom={1}>
-					<Text bold color={theme.brand}>{file.targetPath}</Text>
+					<Text bold color={theme.brand}>
+						{file.targetPath}
+					</Text>
 					{file.patches.map((patch) => {
 						const isSelected = patch.id === selectedPatchId;
-						const statusColor = patch.status === 'active'
-							? theme.success
-							: patch.status === 'conflicted'
-								? theme.error
-								: 'gray';
+						const statusColor =
+							patch.status === 'active'
+								? theme.success
+								: patch.status === 'conflicted'
+									? theme.error
+									: 'gray';
 						const indicator = patch.enabled ? '\u25cf' : '\u25cb';
 
 						return (

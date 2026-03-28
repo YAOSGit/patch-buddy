@@ -47,17 +47,30 @@ export function SnapOverlay({ onSubmit, onCancel }: SnapOverlayProps) {
 	});
 
 	return (
-		<Box flexDirection="column" borderStyle="round" borderColor={theme.brand} padding={1}>
-			<Text bold color={theme.brand}>New Snapshot</Text>
+		<Box
+			flexDirection="column"
+			borderStyle="round"
+			borderColor={theme.brand}
+			padding={1}
+		>
+			<Text bold color={theme.brand}>
+				New Snapshot
+			</Text>
 			{step === 'file' ? (
 				<Box>
 					<Text>File path: </Text>
-					<Text color={theme.brand}>{filePath}<Text color="gray">|</Text></Text>
+					<Text color={theme.brand}>
+						{filePath}
+						<Text color="gray">|</Text>
+					</Text>
 				</Box>
 			) : (
 				<Box>
 					<Text>Patch name: </Text>
-					<Text color={theme.brand}>{patchName}<Text color="gray">|</Text></Text>
+					<Text color={theme.brand}>
+						{patchName}
+						<Text color="gray">|</Text>
+					</Text>
 				</Box>
 			)}
 			<Text color="gray">Press Esc to cancel</Text>

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ManifestSchema } from '../../types/Manifest/index.js';
 import type { Manifest, PatchEntry } from '../../types/Manifest/index.js';
+import { ManifestSchema } from '../../types/Manifest/index.js';
 
 const PATCHES_DIR = '.patches';
 const MANIFEST_FILE = 'manifest.json';
@@ -32,7 +32,10 @@ export function loadManifest(projectRoot: string): Manifest {
 export function saveManifest(projectRoot: string, manifest: Manifest): void {
 	const dir = patchesDir(projectRoot);
 	fs.mkdirSync(dir, { recursive: true });
-	fs.writeFileSync(manifestPath(projectRoot), JSON.stringify(manifest, null, '\t'));
+	fs.writeFileSync(
+		manifestPath(projectRoot),
+		JSON.stringify(manifest, null, '\t'),
+	);
 }
 
 export type AddPatchInput = {
@@ -68,7 +71,10 @@ export function addPatch(
 	};
 }
 
-export function dropPatch(manifest: Manifest, patchId: string): Manifest | null {
+export function dropPatch(
+	manifest: Manifest,
+	patchId: string,
+): Manifest | null {
 	for (const [slug, file] of Object.entries(manifest.files)) {
 		const idx = file.patches.findIndex((p) => p.id === patchId);
 		if (idx !== -1) {
@@ -85,7 +91,10 @@ export function dropPatch(manifest: Manifest, patchId: string): Manifest | null 
 	return null;
 }
 
-export function togglePatch(manifest: Manifest, patchId: string): Manifest | null {
+export function togglePatch(
+	manifest: Manifest,
+	patchId: string,
+): Manifest | null {
 	for (const [slug, file] of Object.entries(manifest.files)) {
 		const idx = file.patches.findIndex((p) => p.id === patchId);
 		if (idx !== -1) {
@@ -93,7 +102,13 @@ export function togglePatch(manifest: Manifest, patchId: string): Manifest | nul
 			const newEnabled = !patch.enabled;
 			const newStatus = newEnabled ? 'active' : 'disabled';
 			const patches = file.patches.map((p, i) =>
-				i === idx ? { ...p, enabled: newEnabled, status: newStatus as PatchEntry['status'] } : p,
+				i === idx
+					? {
+							...p,
+							enabled: newEnabled,
+							status: newStatus as PatchEntry['status'],
+						}
+					: p,
 			);
 			return {
 				files: {

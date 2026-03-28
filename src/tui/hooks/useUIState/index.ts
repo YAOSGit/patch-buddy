@@ -1,5 +1,8 @@
+import type {
+	OverlayState,
+	PendingConfirmation,
+} from '@yaos-git/toolkit/types';
 import { useCallback, useMemo, useState } from 'react';
-import type { OverlayState, PendingConfirmation } from '@yaos-git/toolkit/types';
 
 export type PatchBuddyOverlay = 'help' | 'snap';
 
@@ -38,9 +41,12 @@ export function useUIState(): UseUIStateReturn {
 		setState((s) => ({ ...s, overlay: overlay as PatchBuddyOverlay | 'none' }));
 	}, []);
 
-	const requestConfirmation = useCallback((message: string, onConfirm: () => void) => {
-		setState((s) => ({ ...s, confirmation: { message, onConfirm } }));
-	}, []);
+	const requestConfirmation = useCallback(
+		(message: string, onConfirm: () => void) => {
+			setState((s) => ({ ...s, confirmation: { message, onConfirm } }));
+		},
+		[],
+	);
 
 	const clearConfirmation = useCallback(() => {
 		setState((s) => ({ ...s, confirmation: null }));
@@ -61,7 +67,10 @@ export function useUIState(): UseUIStateReturn {
 	}, []);
 
 	const setExpandedPatchId = useCallback((id: string | null) => {
-		setState((s) => ({ ...s, expandedPatchId: id === s.expandedPatchId ? null : id }));
+		setState((s) => ({
+			...s,
+			expandedPatchId: id === s.expandedPatchId ? null : id,
+		}));
 	}, []);
 
 	return useMemo(
@@ -81,6 +90,16 @@ export function useUIState(): UseUIStateReturn {
 			expandedPatchId: state.expandedPatchId,
 			setExpandedPatchId,
 		}),
-		[state, setActiveOverlay, requestConfirmation, clearConfirmation, cycleFocus, setInputActive, setSelectedFileSlug, setSelectedPatchId, setExpandedPatchId],
+		[
+			state,
+			setActiveOverlay,
+			requestConfirmation,
+			clearConfirmation,
+			cycleFocus,
+			setInputActive,
+			setSelectedFileSlug,
+			setSelectedPatchId,
+			setExpandedPatchId,
+		],
 	);
 }

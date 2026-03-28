@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Manifest } from '../../types/Manifest/index.js';
 import {
 	addPatch,
 	dropPatch,
@@ -29,7 +30,7 @@ describe('Manifest', () => {
 	});
 
 	it('saves and loads a manifest round-trip', () => {
-		const manifest = { files: {} };
+		const manifest: Manifest = { files: {} };
 		saveManifest(tmpDir, manifest);
 		const loaded = loadManifest(tmpDir);
 		expect(loaded).toEqual(manifest);
@@ -37,11 +38,13 @@ describe('Manifest', () => {
 
 	it('creates .patches directory on ensurePatchesDir', () => {
 		ensurePatchesDir(tmpDir, 'src-config-db.ts');
-		expect(fs.existsSync(path.join(tmpDir, '.patches', 'src-config-db.ts'))).toBe(true);
+		expect(
+			fs.existsSync(path.join(tmpDir, '.patches', 'src-config-db.ts')),
+		).toBe(true);
 	});
 
 	it('adds a patch to the manifest', () => {
-		const manifest = { files: {} };
+		const manifest: Manifest = { files: {} };
 		const updated = addPatch(manifest, 'src-config-db.ts', 'src/config/db.ts', {
 			id: '001',
 			name: 'fix-port',
@@ -50,11 +53,13 @@ describe('Manifest', () => {
 		expect(updated.files['src-config-db.ts']).toBeDefined();
 		expect(updated.files['src-config-db.ts']!.patches).toHaveLength(1);
 		expect(updated.files['src-config-db.ts']!.patches[0]!.id).toBe('001');
-		expect(updated.files['src-config-db.ts']!.patches[0]!.status).toBe('active');
+		expect(updated.files['src-config-db.ts']!.patches[0]!.status).toBe(
+			'active',
+		);
 	});
 
 	it('appends patches to existing file entry', () => {
-		let manifest = { files: {} };
+		let manifest: Manifest = { files: {} };
 		manifest = addPatch(manifest, 'src-config-db.ts', 'src/config/db.ts', {
 			id: '001',
 			name: 'first',
@@ -69,7 +74,7 @@ describe('Manifest', () => {
 	});
 
 	it('drops a patch by id', () => {
-		let manifest = { files: {} };
+		let manifest: Manifest = { files: {} };
 		manifest = addPatch(manifest, 'slug', 'file.ts', {
 			id: '001',
 			name: 'one',
@@ -87,12 +92,12 @@ describe('Manifest', () => {
 	});
 
 	it('returns null when dropping nonexistent id', () => {
-		const manifest = { files: {} };
+		const manifest: Manifest = { files: {} };
 		expect(dropPatch(manifest, 'nope')).toBeNull();
 	});
 
 	it('toggles a patch between active and disabled', () => {
-		let manifest = { files: {} };
+		let manifest: Manifest = { files: {} };
 		manifest = addPatch(manifest, 'slug', 'file.ts', {
 			id: '001',
 			name: 'one',
@@ -105,7 +110,7 @@ describe('Manifest', () => {
 	});
 
 	it('finds a patch by id across all files', () => {
-		let manifest = { files: {} };
+		let manifest: Manifest = { files: {} };
 		manifest = addPatch(manifest, 'slug-a', 'a.ts', {
 			id: '001',
 			name: 'one',

@@ -29,7 +29,9 @@ describe('runDrop', () => {
 		expect(manifest.files['config.ts']).toBeUndefined();
 
 		const patchDir = path.join(tmpDir, '.patches', 'config.ts');
-		const patches = fs.readdirSync(patchDir).filter((f) => f.endsWith('.patch'));
+		const patches = fs
+			.readdirSync(patchDir)
+			.filter((f) => f.endsWith('.patch'));
 		expect(patches).toHaveLength(0);
 	});
 

@@ -1,8 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadManifest, patchesDir, saveManifest } from '../core/Manifest/index.js';
-import { applyStack } from '../core/Patcher/index.js';
+import {
+	loadManifest,
+	patchesDir,
+	saveManifest,
+} from '../core/Manifest/index.js';
 import type { PatchStackEntry } from '../core/Patcher/index.js';
+import { applyStack } from '../core/Patcher/index.js';
 import { toSlug } from '../utils/slug/index.js';
 
 export type ApplyResultEntry = {
@@ -11,7 +15,10 @@ export type ApplyResultEntry = {
 	conflicted: string[];
 };
 
-export function runApply(projectRoot: string, filterFile?: string): ApplyResultEntry[] {
+export function runApply(
+	projectRoot: string,
+	filterFile?: string,
+): ApplyResultEntry[] {
 	const manifest = loadManifest(projectRoot);
 	const results: ApplyResultEntry[] = [];
 
@@ -25,10 +32,13 @@ export function runApply(projectRoot: string, filterFile?: string): ApplyResultE
 		const patchDir = path.join(patchesDir(projectRoot), slug);
 
 		const stack: PatchStackEntry[] = file.patches.map((p) => {
-			const patchFiles = fs.readdirSync(patchDir).filter((f) => f.startsWith(`${p.id}-`));
-			const diff = patchFiles.length > 0
-				? fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8')
-				: '';
+			const patchFiles = fs
+				.readdirSync(patchDir)
+				.filter((f) => f.startsWith(`${p.id}-`));
+			const diff =
+				patchFiles.length > 0
+					? fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8')
+					: '';
 			return { enabled: p.enabled, diff };
 		});
 
@@ -51,7 +61,8 @@ export function runApply(projectRoot: string, filterFile?: string): ApplyResultE
 
 		results.push({
 			targetPath: file.targetPath,
-			applied: file.patches.filter((p) => p.enabled && p.status === 'active').length,
+			applied: file.patches.filter((p) => p.enabled && p.status === 'active')
+				.length,
 			conflicted,
 		});
 	}

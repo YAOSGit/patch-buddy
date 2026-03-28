@@ -117,5 +117,5 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 const { CommandsProvider, useCommands, COMMANDS } =
 	createCommandsProvider<PatchBuddyDeps>(PROJECT_COMMANDS);
 
-export { CommandsProvider, useCommands, COMMANDS, PROJECT_COMMANDS };
 export type { PatchBuddyCommand, PatchBuddyDeps };
+export { COMMANDS, CommandsProvider, PROJECT_COMMANDS, useCommands };

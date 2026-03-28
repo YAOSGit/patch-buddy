@@ -21,9 +21,14 @@ export function runRevert(projectRoot: string, filterFile?: string): string[] {
 		let revertedOk = true;
 
 		for (const p of enabledPatches) {
-			const patchFiles = fs.readdirSync(patchDir).filter((f) => f.startsWith(`${p.id}-`));
+			const patchFiles = fs
+				.readdirSync(patchDir)
+				.filter((f) => f.startsWith(`${p.id}-`));
 			if (patchFiles.length === 0) continue;
-			const diff = fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8');
+			const diff = fs.readFileSync(
+				path.join(patchDir, patchFiles[0]!),
+				'utf-8',
+			);
 
 			const reversed = reverseDiff(diff);
 			const result = applyPatch(content, reversed);
@@ -50,8 +55,10 @@ function reverseDiff(diff: string): string {
 		.map((line) => {
 			if (line.startsWith('---')) return line.replace('--- a/', '--- b/');
 			if (line.startsWith('+++')) return line.replace('+++ b/', '+++ a/');
-			if (line.startsWith('-') && !line.startsWith('---')) return `+${line.slice(1)}`;
-			if (line.startsWith('+') && !line.startsWith('+++')) return `-${line.slice(1)}`;
+			if (line.startsWith('-') && !line.startsWith('---'))
+				return `+${line.slice(1)}`;
+			if (line.startsWith('+') && !line.startsWith('+++'))
+				return `-${line.slice(1)}`;
 			if (line.startsWith('@@')) {
 				return line.replace(
 					/@@ -(\d+),(\d+) \+(\d+),(\d+) @@/,
