@@ -1,6 +1,7 @@
 import { render } from 'ink-testing-library';
-import React from 'react';
+import type React from 'react';
 import { describe, expect, it } from 'vitest';
+import { UIStateProvider } from '../../providers/UIStateProvider/index.js';
 import { PatchList } from './index.js';
 
 const basePatch = {
@@ -12,22 +13,30 @@ const basePatch = {
 	createdAt: '2024-01-01T00:00:00.000Z',
 };
 
+function renderWithProviders(ui: React.ReactElement) {
+	return render(<UIStateProvider>{ui}</UIStateProvider>);
+}
+
 describe('PatchList', () => {
 	it('renders "No patches" message when manifest has empty files', () => {
-		const { lastFrame } = render(
-			<PatchList manifest={{ files: {} }} selectedPatchId={null} expandedPatchId={null} />,
+		const { lastFrame } = renderWithProviders(
+			<PatchList
+				manifest={{ files: {} }}
+				selectedPatchId={null}
+				expandedPatchId={null}
+			/>,
 		);
 		expect(lastFrame()).toContain('No patches');
 	});
 
 	it('renders file target paths as headings', () => {
-		const { lastFrame } = render(
+		const { lastFrame } = renderWithProviders(
 			<PatchList
 				manifest={{
 					files: {
 						'file-slug': {
 							targetPath: 'src/app/main.ts',
-							patches: [],
+							patches: [basePatch],
 						},
 					},
 				}}
@@ -39,7 +48,7 @@ describe('PatchList', () => {
 	});
 
 	it('renders patch names with status indicators', () => {
-		const { lastFrame } = render(
+		const { lastFrame } = renderWithProviders(
 			<PatchList
 				manifest={{
 					files: {
@@ -59,7 +68,7 @@ describe('PatchList', () => {
 	});
 
 	it('highlights the selected patch', () => {
-		const { lastFrame } = render(
+		const { lastFrame } = renderWithProviders(
 			<PatchList
 				manifest={{
 					files: {
@@ -69,12 +78,10 @@ describe('PatchList', () => {
 						},
 					},
 				}}
-				selectedPatchId='p1'
+				selectedPatchId="p1"
 				expandedPatchId={null}
 			/>,
 		);
-		// When selected, Ink renders the text with inverse/bold ANSI codes.
-		// The patch text should still appear in the frame.
 		const frame = lastFrame() ?? '';
 		expect(frame).toContain('p1-my-patch');
 	});

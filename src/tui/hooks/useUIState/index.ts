@@ -4,7 +4,7 @@ import type {
 } from '@yaos-git/toolkit/types';
 import { useCallback, useMemo, useState } from 'react';
 
-export type PatchBuddyOverlay = 'help' | 'snap';
+export type PatchBuddyOverlay = 'help' | 'init' | 'snap';
 
 type UIState = {
 	overlay: PatchBuddyOverlay | 'none';
@@ -67,10 +67,7 @@ export function useUIState(): UseUIStateReturn {
 	}, []);
 
 	const setExpandedPatchId = useCallback((id: string | null) => {
-		setState((s) => ({
-			...s,
-			expandedPatchId: id === s.expandedPatchId ? null : id,
-		}));
+		setState((s) => ({ ...s, expandedPatchId: id }));
 	}, []);
 
 	return useMemo(

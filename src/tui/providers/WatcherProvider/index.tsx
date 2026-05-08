@@ -12,6 +12,7 @@ import type { PatchStackEntry } from '../../../core/Patcher/index.js';
 import { applyStack } from '../../../core/Patcher/index.js';
 import type { WatcherHandle } from '../../../core/Watcher/index.js';
 import { createPatchWatcher } from '../../../core/Watcher/index.js';
+import { useManifest } from '../../hooks/useManifest/index.js';
 import type {
 	WatcherContextValue,
 	WatcherEvent,
@@ -30,7 +31,10 @@ export const WatcherProvider: React.FC<WatcherProviderProps> = ({
 	const [events, setEvents] = useState<WatcherEvent[]>([]);
 	const [isRunning, setIsRunning] = useState(false);
 	const watcherRef = useRef<WatcherHandle | null>(null);
-	const expectedHashes = useRef(new Map<string, string>());
+	const expectedWrites = useRef(
+		new Map<string, { hash: string; writtenAt: number }>(),
+	);
+	const { reload: reloadManifest } = useManifest();
 
 	const addEvent = useCallback((event: WatcherEvent) => {
 		setEvents((prev) => [...prev.slice(-99), event]);
@@ -59,8 +63,12 @@ export const WatcherProvider: React.FC<WatcherProviderProps> = ({
 			const content = fs.readFileSync(changedPath, 'utf-8');
 			const contentHash = hashContent(content);
 
-			if (expectedHashes.current.get(changedPath) === contentHash) {
-				expectedHashes.current.delete(changedPath);
+			const expected = expectedWrites.current.get(changedPath);
+			if (
+				expected &&
+				(expected.hash === contentHash || Date.now() - expected.writtenAt < 500)
+			) {
+				expectedWrites.current.delete(changedPath);
 				return;
 			}
 
@@ -68,6 +76,7 @@ export const WatcherProvider: React.FC<WatcherProviderProps> = ({
 			const stack: PatchStackEntry[] = file.patches.map((p) => {
 				const patchFiles = fs
 					.readdirSync(patchDir)
+					.sort()
 					.filter((f) => f.startsWith(`${p.id}-`));
 				const diff =
 					patchFiles.length > 0
@@ -80,8 +89,19 @@ export const WatcherProvider: React.FC<WatcherProviderProps> = ({
 
 			if (result.failedAt !== null) {
 				const failedPatch = file.patches[result.failedAt]!;
-				failedPatch.status = 'conflicted';
-				saveManifest(projectRoot, currentManifest);
+
+				// Immutably update the manifest instead of mutating the Zod-parsed object
+				const updatedFiles = { ...currentManifest.files };
+				updatedFiles[slug] = {
+					...file,
+					patches: file.patches.map((p, i) =>
+						i === result.failedAt ? { ...p, status: 'conflicted' as const } : p,
+					),
+				};
+				const updatedManifest = { ...currentManifest, files: updatedFiles };
+				saveManifest(projectRoot, updatedManifest);
+				reloadManifest();
+
 				addEvent({
 					timestamp: new Date(),
 					file: file.targetPath,
@@ -90,8 +110,13 @@ export const WatcherProvider: React.FC<WatcherProviderProps> = ({
 				});
 			} else if (result.content !== content) {
 				fs.writeFileSync(changedPath, result.content);
-				expectedHashes.current.set(changedPath, hashContent(result.content));
+				expectedWrites.current.set(changedPath, {
+					hash: hashContent(result.content),
+					writtenAt: Date.now(),
+				});
 				saveManifest(projectRoot, currentManifest);
+				reloadManifest();
+
 				addEvent({
 					timestamp: new Date(),
 					file: file.targetPath,
@@ -115,7 +140,7 @@ export const WatcherProvider: React.FC<WatcherProviderProps> = ({
 			handle.stop();
 			setIsRunning(false);
 		};
-	}, [projectRoot, addEvent]);
+	}, [projectRoot, addEvent, reloadManifest]);
 
 	const value: WatcherContextValue = useMemo(
 		() => ({ events, isRunning }),

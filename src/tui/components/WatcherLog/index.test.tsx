@@ -17,7 +17,9 @@ describe('WatcherLog', () => {
 
 	it('shows "Waiting for file changes..." when no events', () => {
 		const { lastFrame } = render(<WatcherLog events={[]} isRunning={false} />);
-		expect(stripAnsi(lastFrame() ?? '')).toContain('Waiting for file changes...');
+		expect(stripAnsi(lastFrame() ?? '')).toContain(
+			'Waiting for file changes...',
+		);
 	});
 
 	it('renders recent events', () => {
@@ -36,7 +38,9 @@ describe('WatcherLog', () => {
 				message: 'conflict detected',
 			},
 		];
-		const { lastFrame } = render(<WatcherLog events={events} isRunning={true} />);
+		const { lastFrame } = render(
+			<WatcherLog events={events} isRunning={true} />,
+		);
 		const frame = stripAnsi(lastFrame() ?? '');
 		expect(frame).toContain('src/app.ts');
 		expect(frame).toContain('patch applied successfully');
@@ -52,7 +56,9 @@ describe('WatcherLog', () => {
 			type: 'applied' as const,
 			message: `message-${i}`,
 		}));
-		const { lastFrame } = render(<WatcherLog events={events} isRunning={true} />);
+		const { lastFrame } = render(
+			<WatcherLog events={events} isRunning={true} />,
+		);
 		const frame = stripAnsi(lastFrame() ?? '');
 		// Events 0 and 1 should be sliced off (only last 5 shown)
 		expect(frame).not.toContain('file-0.ts');

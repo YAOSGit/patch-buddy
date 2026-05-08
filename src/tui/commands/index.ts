@@ -1,10 +1,16 @@
 import { createCommandsProvider } from '@yaos-git/toolkit/tui/commands';
 import type { PatchBuddyCommand, PatchBuddyDeps } from './types.js';
 
-const notInputting = (deps: PatchBuddyDeps) =>
-	deps.ui.activeOverlay === 'none' && !deps.ui.inputActive;
+const inListView = (deps: PatchBuddyDeps) =>
+	deps.ui.activeOverlay === 'none' &&
+	!deps.ui.inputActive &&
+	!deps.ui.expandedPatchId;
+
+const inDiffView = (deps: PatchBuddyDeps) =>
+	deps.ui.expandedPatchId !== null && deps.ui.activeOverlay === 'none';
 
 const PROJECT_COMMANDS: PatchBuddyCommand[] = [
+	// ── List View ────────────────────────────────────────────
 	{
 		id: 'QUIT',
 		keys: [{ textKey: 'q' }],
@@ -14,7 +20,7 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 		helpLabel: 'Exit patch-buddy',
 		footer: 'priority',
 		footerOrder: 99,
-		isEnabled: notInputting,
+		isEnabled: inListView,
 		execute: (deps) => deps.onQuit(),
 	},
 	{
@@ -25,7 +31,7 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 		helpSection: 'General',
 		footer: 'priority',
 		footerOrder: 98,
-		isEnabled: notInputting,
+		isEnabled: inListView,
 		execute: (deps) => deps.ui.setActiveOverlay('help'),
 	},
 	{
@@ -34,9 +40,11 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 		displayKey: '\u2191 / \u2193',
 		displayText: 'move',
 		helpSection: 'Navigation',
+		helpLabel: 'Navigate between patches',
 		footer: 'priority',
 		footerOrder: 1,
-		isEnabled: notInputting,
+		isEnabled: inListView,
+		// Navigation handled by PatchList's useInput
 		execute: () => {},
 	},
 	{
@@ -46,7 +54,7 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 		displayText: 'down',
 		helpSection: 'Navigation',
 		footer: 'hidden',
-		isEnabled: notInputting,
+		isEnabled: inListView,
 		execute: () => {},
 	},
 	{
@@ -58,7 +66,7 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 		helpLabel: 'Toggle selected patch on/off',
 		footer: 'priority',
 		footerOrder: 2,
-		isEnabled: (deps) => notInputting(deps) && deps.ui.selectedPatchId !== null,
+		isEnabled: (deps) => inListView(deps) && deps.ui.selectedPatchId !== null,
 		execute: (deps) => {
 			if (deps.ui.selectedPatchId) {
 				deps.manifest.togglePatch(deps.ui.selectedPatchId);
@@ -74,7 +82,7 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 		helpLabel: 'Delete selected patch',
 		footer: 'priority',
 		footerOrder: 3,
-		isEnabled: (deps) => notInputting(deps) && deps.ui.selectedPatchId !== null,
+		isEnabled: (deps) => inListView(deps) && deps.ui.selectedPatchId !== null,
 		execute: (deps) => {
 			if (deps.ui.selectedPatchId) {
 				deps.manifest.dropPatch(deps.ui.selectedPatchId);
@@ -88,12 +96,12 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 		id: 'EXPAND',
 		keys: [{ specialKey: 'return' }],
 		displayKey: 'Enter',
-		displayText: 'expand',
+		displayText: 'view diff',
 		helpSection: 'Navigation',
-		helpLabel: 'Expand/collapse patch diff',
+		helpLabel: 'Open patch diff viewer',
 		footer: 'priority',
 		footerOrder: 4,
-		isEnabled: (deps) => notInputting(deps) && deps.ui.selectedPatchId !== null,
+		isEnabled: (deps) => inListView(deps) && deps.ui.selectedPatchId !== null,
 		execute: (deps) => {
 			if (deps.ui.selectedPatchId) {
 				deps.ui.setExpandedPatchId(deps.ui.selectedPatchId);
@@ -101,19 +109,95 @@ const PROJECT_COMMANDS: PatchBuddyCommand[] = [
 		},
 	},
 	{
-		id: 'SNAP',
+		id: 'INIT',
 		keys: [{ textKey: 'n' }],
 		displayKey: 'n',
-		displayText: 'new snap',
+		displayText: 'new file',
 		helpSection: 'Actions',
-		helpLabel: 'Create a new patch snapshot',
+		helpLabel: 'Track a new file (save baseline)',
 		footer: 'priority',
 		footerOrder: 5,
-		isEnabled: notInputting,
+		isEnabled: inListView,
+		execute: (deps) => {
+			deps.ui.setActiveOverlay('init');
+			deps.ui.setInputActive(true);
+		},
+	},
+	{
+		id: 'SNAP',
+		keys: [{ textKey: 's' }],
+		displayKey: 's',
+		displayText: 'snap',
+		helpSection: 'Actions',
+		helpLabel: 'Snapshot changes to a tracked file',
+		footer: 'priority',
+		footerOrder: 6,
+		isEnabled: inListView,
 		execute: (deps) => {
 			deps.ui.setActiveOverlay('snap');
 			deps.ui.setInputActive(true);
 		},
+	},
+
+	// ── Diff View ────────────────────────────────────────────
+	{
+		id: 'DIFF_CLOSE',
+		keys: [{ specialKey: 'escape' }],
+		displayKey: 'Esc',
+		displayText: 'close',
+		helpSection: 'Diff Viewer',
+		helpLabel: 'Close diff viewer',
+		footer: 'priority',
+		footerOrder: 0,
+		isEnabled: inDiffView,
+		// Handled by DiffView's useInput
+		execute: () => {},
+	},
+	{
+		id: 'DIFF_SCROLL',
+		keys: [{ specialKey: 'up' }],
+		displayKey: '\u2191\u2193',
+		displayText: 'scroll',
+		helpSection: 'Diff Viewer',
+		helpLabel: 'Scroll diff vertically',
+		footer: 'priority',
+		footerOrder: 1,
+		isEnabled: inDiffView,
+		// Handled by DiffView's useInput
+		execute: () => {},
+	},
+	{
+		id: 'DIFF_SCROLL_DOWN',
+		keys: [{ specialKey: 'down' }],
+		displayKey: '\u2193',
+		displayText: 'scroll down',
+		helpSection: 'Diff Viewer',
+		footer: 'hidden',
+		isEnabled: inDiffView,
+		execute: () => {},
+	},
+	{
+		id: 'DIFF_PAN',
+		keys: [{ specialKey: 'left' }],
+		displayKey: '\u2190\u2192',
+		displayText: 'pan',
+		helpSection: 'Diff Viewer',
+		helpLabel: 'Pan diff horizontally',
+		footer: 'priority',
+		footerOrder: 2,
+		isEnabled: inDiffView,
+		// Handled by DiffView's useInput
+		execute: () => {},
+	},
+	{
+		id: 'DIFF_PAN_RIGHT',
+		keys: [{ specialKey: 'right' }],
+		displayKey: '\u2192',
+		displayText: 'pan right',
+		helpSection: 'Diff Viewer',
+		footer: 'hidden',
+		isEnabled: inDiffView,
+		execute: () => {},
 	},
 ];
 

@@ -1,7 +1,9 @@
-import { Box, Text } from 'ink';
+import { Box, Text, useInput } from 'ink';
 import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { theme } from '../../../theme.js';
-import type { Manifest } from '../../../types/Manifest/index.js';
+import type { Manifest, PatchEntry } from '../../../types/Manifest/index.js';
+import { useUIStateContext } from '../../providers/UIStateProvider/index.js';
 
 interface PatchListProps {
 	manifest: Manifest;
@@ -9,14 +11,73 @@ interface PatchListProps {
 	expandedPatchId: string | null;
 }
 
-export function PatchList({
-	manifest,
-	selectedPatchId,
-	expandedPatchId,
-}: PatchListProps) {
-	const fileEntries = Object.entries(manifest.files);
+type PatchItem = {
+	slug: string;
+	targetPath: string;
+	patch: PatchEntry;
+};
 
-	if (fileEntries.length === 0) {
+export function PatchList({ manifest, selectedPatchId }: PatchListProps) {
+	const ui = useUIStateContext();
+
+	// Flatten all patches into a navigable list
+	const patchItems = useMemo(() => {
+		const result: PatchItem[] = [];
+		for (const [slug, file] of Object.entries(manifest.files)) {
+			for (const patch of file.patches) {
+				result.push({ slug, targetPath: file.targetPath, patch });
+			}
+		}
+		return result;
+	}, [manifest]);
+
+	const [cursor, setCursor] = useState(0);
+
+	// Auto-select first patch on mount
+	useEffect(() => {
+		if (patchItems.length > 0 && !selectedPatchId) {
+			const first = patchItems[0];
+			if (first) {
+				ui.setSelectedPatchId(first.patch.id);
+				ui.setSelectedFileSlug(first.slug);
+			}
+		}
+	}, [patchItems, selectedPatchId, ui]);
+
+	useInput((input, key) => {
+		if (ui.activeOverlay !== 'none' || ui.inputActive || ui.confirmation)
+			return;
+		if (ui.expandedPatchId) return;
+		if (patchItems.length === 0) return;
+
+		if (key.downArrow) {
+			setCursor((prev) => {
+				const next = Math.min(prev + 1, patchItems.length - 1);
+				const item = patchItems[next];
+				if (item) {
+					ui.setSelectedPatchId(item.patch.id);
+					ui.setSelectedFileSlug(item.slug);
+				}
+				return next;
+			});
+			return;
+		}
+
+		if (key.upArrow) {
+			setCursor((prev) => {
+				const next = Math.max(prev - 1, 0);
+				const item = patchItems[next];
+				if (item) {
+					ui.setSelectedPatchId(item.patch.id);
+					ui.setSelectedFileSlug(item.slug);
+				}
+				return next;
+			});
+			return;
+		}
+	});
+
+	if (patchItems.length === 0) {
 		return (
 			<Box padding={1}>
 				<Text color="gray">
@@ -26,34 +87,43 @@ export function PatchList({
 		);
 	}
 
+	// Group items by file for display
+	const fileGroups = new Map<string, PatchItem[]>();
+	for (const item of patchItems) {
+		const existing = fileGroups.get(item.slug) ?? [];
+		existing.push(item);
+		fileGroups.set(item.slug, existing);
+	}
+
 	return (
 		<Box flexDirection="column">
-			{fileEntries.map(([slug, file]) => (
+			{Array.from(fileGroups.entries()).map(([slug, items]) => (
 				<Box key={slug} flexDirection="column" marginBottom={1}>
 					<Text bold color={theme.brand}>
-						{file.targetPath}
+						{items[0]?.targetPath}
 					</Text>
-					{file.patches.map((patch) => {
-						const isSelected = patch.id === selectedPatchId;
+					{items.map((item) => {
+						const isSelected = item.patch.id === selectedPatchId;
 						const statusColor =
-							patch.status === 'active'
+							item.patch.status === 'active'
 								? theme.success
-								: patch.status === 'conflicted'
+								: item.patch.status === 'conflicted'
 									? theme.error
 									: 'gray';
-						const indicator = patch.enabled ? '\u25cf' : '\u25cb';
+						const indicator = item.patch.enabled ? '\u25cf' : '\u25cb';
+						const selector = isSelected ? '\u25b8 ' : '  ';
 
 						return (
-							<Box key={patch.id}>
+							<Text key={`${slug}-${item.patch.id}`}>
 								<Text
 									color={isSelected ? theme.brand : undefined}
 									bold={isSelected}
-									inverse={isSelected}
 								>
-									{`  ${indicator} ${patch.id}-${patch.name}`}
+									{selector}
+									{indicator} {item.patch.id}-{item.patch.name}
 								</Text>
-								<Text color={statusColor}>{` [${patch.status}]`}</Text>
-							</Box>
+								<Text color={statusColor}> [{item.patch.status}]</Text>
+							</Text>
 						);
 					})}
 				</Box>

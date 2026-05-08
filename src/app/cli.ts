@@ -17,6 +17,8 @@ import { runToggle } from '../commands/toggle.js';
 import { runWatch } from '../commands/watch.js';
 
 declare const __CLI_VERSION__: string;
+declare const __BUILD_HASH__: string;
+declare const __TOOLKIT_VERSION__: string;
 
 export async function runCLI(
 	args: string[] = process.argv.slice(2),
@@ -26,6 +28,8 @@ export async function runCLI(
 		description:
 			'Universal volatile state manager — persistent, toggleable patch layers for any file',
 		version: __CLI_VERSION__,
+		buildHash: __BUILD_HASH__,
+		toolkitVersion: __TOOLKIT_VERSION__,
 	});
 
 	program

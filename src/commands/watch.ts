@@ -22,7 +22,7 @@ export function runWatch(
 ): WatcherHandle {
 	const manifest = loadManifest(projectRoot);
 	const targetPaths: string[] = [];
-	const expectedHashes = new Map<string, string>();
+	const expectedWrites = new Map<string, { hash: string; writtenAt: number }>();
 
 	for (const file of Object.values(manifest.files)) {
 		const abs = path.resolve(projectRoot, file.targetPath);
@@ -52,8 +52,12 @@ export function runWatch(
 		const content = fs.readFileSync(changedPath, 'utf-8');
 		const contentHash = hashContent(content);
 
-		if (expectedHashes.get(changedPath) === contentHash) {
-			expectedHashes.delete(changedPath);
+		const expected = expectedWrites.get(changedPath);
+		if (
+			expected &&
+			(expected.hash === contentHash || Date.now() - expected.writtenAt < 500)
+		) {
+			expectedWrites.delete(changedPath);
 			return;
 		}
 
@@ -63,6 +67,7 @@ export function runWatch(
 		const stack: PatchStackEntry[] = file.patches.map((p) => {
 			const patchFiles = fs
 				.readdirSync(patchDir)
+				.sort()
 				.filter((f) => f.startsWith(`${p.id}-`));
 			const diff =
 				patchFiles.length > 0
@@ -80,33 +85,51 @@ export function runWatch(
 					`  Conflict: patch ${failedPatch.id}-${failedPatch.name} failed to apply`,
 				),
 			);
-			failedPatch.status = 'conflicted';
+
+			// Immutably update the manifest instead of mutating the Zod-parsed object
+			const updatedFiles = { ...currentManifest.files };
+			updatedFiles[slug] = {
+				...file,
+				patches: file.patches.map((p, i) =>
+					i === result.failedAt ? { ...p, status: 'conflicted' as const } : p,
+				),
+			};
+			const updatedManifest = { ...currentManifest, files: updatedFiles };
 
 			if (options.conflictMarkers) {
 				const markerContent = `<<<<<<< CURRENT\n${content}=======\n${result.content}\n>>>>>>> PATCHED\n`;
 				fs.writeFileSync(changedPath, markerContent);
-				expectedHashes.set(changedPath, hashContent(markerContent));
+				expectedWrites.set(changedPath, {
+					hash: hashContent(markerContent),
+					writtenAt: Date.now(),
+				});
 			}
+
+			saveManifest(projectRoot, updatedManifest);
 		} else if (result.content !== content) {
 			fs.writeFileSync(changedPath, result.content);
-			expectedHashes.set(changedPath, hashContent(result.content));
+			expectedWrites.set(changedPath, {
+				hash: hashContent(result.content),
+				writtenAt: Date.now(),
+			});
 			console.log(
 				chalk.green(
 					`  Rehydrated: ${file.patches.filter((p) => p.enabled).length} patch(es) applied`,
 				),
 			);
+			saveManifest(projectRoot, currentManifest);
 		} else {
 			console.log(chalk.gray('  No changes after patch application'));
 		}
-
-		saveManifest(projectRoot, currentManifest);
 	});
 
-	process.on('SIGINT', () => {
+	const onSigint = () => {
 		handle.stop();
+		process.off('SIGINT', onSigint);
 		console.log(chalk.yellow('\nWatcher stopped.'));
 		process.exit(0);
-	});
+	};
+	process.on('SIGINT', onSigint);
 
 	return handle;
 }

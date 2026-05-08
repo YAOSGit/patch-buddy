@@ -23,6 +23,7 @@ export function runRevert(projectRoot: string, filterFile?: string): string[] {
 		for (const p of enabledPatches) {
 			const patchFiles = fs
 				.readdirSync(patchDir)
+				.sort()
 				.filter((f) => f.startsWith(`${p.id}-`));
 			if (patchFiles.length === 0) continue;
 			const diff = fs.readFileSync(
@@ -50,22 +51,49 @@ export function runRevert(projectRoot: string, filterFile?: string): string[] {
 }
 
 function reverseDiff(diff: string): string {
-	return diff
-		.split('\n')
-		.map((line) => {
-			if (line.startsWith('---')) return line.replace('--- a/', '--- b/');
-			if (line.startsWith('+++')) return line.replace('+++ b/', '+++ a/');
-			if (line.startsWith('-') && !line.startsWith('---'))
-				return `+${line.slice(1)}`;
-			if (line.startsWith('+') && !line.startsWith('+++'))
-				return `-${line.slice(1)}`;
-			if (line.startsWith('@@')) {
-				return line.replace(
-					/@@ -(\d+),(\d+) \+(\d+),(\d+) @@/,
-					'@@ -$3,$4 +$1,$2 @@',
+	const lines = diff.split('\n');
+	const resultLines: string[] = [];
+	let cumulativeOffset = 0;
+
+	for (const line of lines) {
+		if (line.startsWith('---')) {
+			resultLines.push(line.replace('--- a/', '--- b/'));
+		} else if (line.startsWith('+++')) {
+			resultLines.push(line.replace('+++ b/', '+++ a/'));
+		} else if (line.startsWith('@@')) {
+			const match = /@@ -(\d+),(\d+) \+(\d+),(\d+) @@/.exec(line);
+			if (match) {
+				const oldStart = parseInt(match[1]!, 10);
+				const oldCount = parseInt(match[2]!, 10);
+				const newStart = parseInt(match[3]!, 10);
+				const newCount = parseInt(match[4]!, 10);
+
+				// In the reversed diff, the "old" file is the forward patch's "new" file.
+				// newStart is correct for the reversed old side.
+				// The reversed new side needs to account for accumulated offsets from prior hunks.
+				const reversedOldStart = newStart;
+				const reversedOldCount = newCount;
+				const reversedNewStart = oldStart + cumulativeOffset;
+				const reversedNewCount = oldCount;
+
+				// Update cumulative offset: each hunk's reversal shifts subsequent positions
+				// by the difference in line counts (newCount - oldCount) of the original hunk
+				cumulativeOffset += newCount - oldCount;
+
+				resultLines.push(
+					`@@ -${reversedOldStart},${reversedOldCount} +${reversedNewStart},${reversedNewCount} @@`,
 				);
+			} else {
+				resultLines.push(line);
 			}
-			return line;
-		})
-		.join('\n');
+		} else if (line.startsWith('-') && !line.startsWith('---')) {
+			resultLines.push(`+${line.slice(1)}`);
+		} else if (line.startsWith('+') && !line.startsWith('+++')) {
+			resultLines.push(`-${line.slice(1)}`);
+		} else {
+			resultLines.push(line);
+		}
+	}
+
+	return resultLines.join('\n');
 }

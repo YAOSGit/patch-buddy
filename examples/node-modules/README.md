@@ -1,26 +1,31 @@
 # Patching node_modules
 
-Use patch-buddy to persist changes to dependencies that survive `npm install`.
+Pre-built example showing how to persist a fix to a dependency file across `npm install` cycles.
 
-## Workflow
+## Launch the TUI
 
 ```bash
-# You found a bug in a dependency and need a quick fix
-patch-buddy init node_modules/some-lib/dist/index.js
-
-# Make your fix in the dependency source
-vim node_modules/some-lib/dist/index.js
-
-# Snapshot the fix
-patch-buddy snap node_modules/some-lib/dist/index.js -n "fix-null-check"
-
-# Start the watcher — it will re-apply after npm install
-patch-buddy watch
+cd examples/node-modules
+patch-buddy-tui
 ```
+
+You'll see `node_modules/some-lib/dist/index.js` tracked with one active patch (`001-null-check-fix`).
+
+## Or Rebuild from Scratch
+
+```bash
+bash setup.sh
+```
+
+## What's Here
+
+- `node_modules/some-lib/dist/index.js` — The dependency file with the null-check fix applied
+- `.patches/manifest.json` — Tracks the patched file
+- `.patches/node_modules-some-lib-dist-index.js/001-null-check-fix.patch` — The unified diff
 
 ## How It Works
 
-When `npm install` overwrites `node_modules/some-lib/dist/index.js`, the watcher detects the change and forward-applies your patch on the fresh file. If the patch fails to apply cleanly (e.g., new version changed the code), it marks the patch as "conflicted" so you can review and update it.
+When `npm install` overwrites `node_modules/some-lib/dist/index.js`, re-run `patch-buddy apply` (or use the watcher) to forward-apply your patch on the fresh file. If the patch fails to apply cleanly because a new version changed the code, it marks the patch as "conflicted" so you can review and update it.
 
 ## Tips
 

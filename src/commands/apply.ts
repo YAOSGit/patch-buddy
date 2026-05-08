@@ -21,6 +21,7 @@ export function runApply(
 ): ApplyResultEntry[] {
 	const manifest = loadManifest(projectRoot);
 	const results: ApplyResultEntry[] = [];
+	const updatedFiles: typeof manifest.files = { ...manifest.files };
 
 	for (const [slug, file] of Object.entries(manifest.files)) {
 		if (filterFile && toSlug(filterFile) !== slug) continue;
@@ -34,6 +35,7 @@ export function runApply(
 		const stack: PatchStackEntry[] = file.patches.map((p) => {
 			const patchFiles = fs
 				.readdirSync(patchDir)
+				.sort()
 				.filter((f) => f.startsWith(`${p.id}-`));
 			const diff =
 				patchFiles.length > 0
@@ -49,7 +51,6 @@ export function runApply(
 			for (let i = result.failedAt; i < file.patches.length; i++) {
 				const patch = file.patches[i]!;
 				if (patch.enabled) {
-					patch.status = 'conflicted';
 					conflicted.push(patch.id);
 				}
 			}
@@ -57,6 +58,19 @@ export function runApply(
 
 		if (result.content !== content) {
 			fs.writeFileSync(absolutePath, result.content);
+		}
+
+		// Immutably update patch statuses to avoid mutating Zod-parsed objects
+		if (conflicted.length > 0) {
+			const conflictedSet = new Set(conflicted);
+			updatedFiles[slug] = {
+				...file,
+				patches: file.patches.map((p) =>
+					conflictedSet.has(p.id) ? { ...p, status: 'conflicted' as const } : p,
+				),
+			};
+		} else {
+			updatedFiles[slug] = file;
 		}
 
 		results.push({
@@ -67,6 +81,7 @@ export function runApply(
 		});
 	}
 
-	saveManifest(projectRoot, manifest);
+	const updatedManifest = { ...manifest, files: updatedFiles };
+	saveManifest(projectRoot, updatedManifest);
 	return results;
 }
