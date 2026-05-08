@@ -1,0 +1,2 @@
+title: Architecture
+description: Walk through the four core modules — Manifest, diff engine, Patcher, and the rehydration watcher

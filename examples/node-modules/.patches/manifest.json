@@ -1,0 +1,17 @@
+{
+	"files": {
+		"node_modules-some-lib-dist-index.js": {
+			"targetPath": "node_modules/some-lib/dist/index.js",
+			"patches": [
+				{
+					"id": "001",
+					"name": "null-check-fix",
+					"enabled": true,
+					"status": "active",
+					"originalHash": "63e3fd874c6952a57eae9507d132346e4a84616b2757bb95776d2ad5adcb643a",
+					"createdAt": "2026-03-29T12:04:00.450Z"
+				}
+			]
+		}
+	}
+}
