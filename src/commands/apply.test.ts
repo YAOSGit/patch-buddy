@@ -29,7 +29,7 @@ describe('runApply', () => {
 
 		const results = runApply(tmpDir);
 		expect(results).toHaveLength(1);
-		expect(results[0]!.applied).toBe(1);
+		expect(results[0]?.applied).toBe(1);
 
 		const content = fs.readFileSync(filePath, 'utf-8');
 		expect(content).toBe('const port = 4000;\n');

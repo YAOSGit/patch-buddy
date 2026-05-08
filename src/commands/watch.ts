@@ -69,17 +69,18 @@ export function runWatch(
 				.readdirSync(patchDir)
 				.sort()
 				.filter((f) => f.startsWith(`${p.id}-`));
-			const diff =
-				patchFiles.length > 0
-					? fs.readFileSync(path.join(patchDir, patchFiles[0]!), 'utf-8')
-					: '';
+			const firstPatch = patchFiles[0];
+			const diff = firstPatch
+				? fs.readFileSync(path.join(patchDir, firstPatch), 'utf-8')
+				: '';
 			return { enabled: p.enabled, diff };
 		});
 
 		const result = applyStack(content, stack);
 
 		if (result.failedAt !== null) {
-			const failedPatch = file.patches[result.failedAt]!;
+			const failedPatch = file.patches[result.failedAt];
+			if (!failedPatch) return;
 			console.log(
 				chalk.red(
 					`  Conflict: patch ${failedPatch.id}-${failedPatch.name} failed to apply`,

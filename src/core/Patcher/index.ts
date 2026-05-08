@@ -7,7 +7,7 @@ export function getNextPatchId(existingFiles: string[]): string {
 	for (const file of existingFiles) {
 		const match = file.match(/^(\d+)-/);
 		if (match) {
-			const num = Number.parseInt(match[1]!, 10);
+			const num = Number.parseInt(match[1] ?? '0', 10);
 			if (num > max) max = num;
 		}
 	}
@@ -50,7 +50,8 @@ export function applyStack(
 	let content = baseContent;
 
 	for (let i = 0; i < patches.length; i++) {
-		const patch = patches[i]!;
+		const patch = patches[i];
+		if (!patch) continue;
 		if (!patch.enabled || !patch.diff) continue;
 
 		const result = applyPatch(content, patch.diff);

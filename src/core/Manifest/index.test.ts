@@ -51,9 +51,9 @@ describe('Manifest', () => {
 			originalHash: 'abc123',
 		});
 		expect(updated.files['src-config-db.ts']).toBeDefined();
-		expect(updated.files['src-config-db.ts']!.patches).toHaveLength(1);
-		expect(updated.files['src-config-db.ts']!.patches[0]!.id).toBe('001');
-		expect(updated.files['src-config-db.ts']!.patches[0]!.status).toBe(
+		expect(updated.files['src-config-db.ts']?.patches).toHaveLength(1);
+		expect(updated.files['src-config-db.ts']?.patches[0]?.id).toBe('001');
+		expect(updated.files['src-config-db.ts']?.patches[0]?.status).toBe(
 			'active',
 		);
 	});
@@ -70,7 +70,7 @@ describe('Manifest', () => {
 			name: 'second',
 			originalHash: 'bbb',
 		});
-		expect(manifest.files['src-config-db.ts']!.patches).toHaveLength(2);
+		expect(manifest.files['src-config-db.ts']?.patches).toHaveLength(2);
 	});
 
 	it('drops a patch by id', () => {
@@ -87,8 +87,8 @@ describe('Manifest', () => {
 		});
 		const result = dropPatch(manifest, '001');
 		expect(result).not.toBeNull();
-		expect(result!.files['slug']!.patches).toHaveLength(1);
-		expect(result!.files['slug']!.patches[0]!.id).toBe('002');
+		expect(result?.files.slug?.patches).toHaveLength(1);
+		expect(result?.files.slug?.patches[0]?.id).toBe('002');
 	});
 
 	it('returns null when dropping nonexistent id', () => {
@@ -105,8 +105,8 @@ describe('Manifest', () => {
 		});
 		const toggled = togglePatch(manifest, '001');
 		expect(toggled).not.toBeNull();
-		expect(toggled!.files['slug']!.patches[0]!.enabled).toBe(false);
-		expect(toggled!.files['slug']!.patches[0]!.status).toBe('disabled');
+		expect(toggled?.files.slug?.patches[0]?.enabled).toBe(false);
+		expect(toggled?.files.slug?.patches[0]?.status).toBe('disabled');
 	});
 
 	it('finds a patch by id across all files', () => {
@@ -123,7 +123,7 @@ describe('Manifest', () => {
 		});
 		const found = findPatchById(manifest, '002');
 		expect(found).not.toBeNull();
-		expect(found!.slug).toBe('slug-b');
-		expect(found!.patch.name).toBe('two');
+		expect(found?.slug).toBe('slug-b');
+		expect(found?.patch.name).toBe('two');
 	});
 });

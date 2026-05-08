@@ -26,7 +26,8 @@ describe('runToggle', () => {
 	it('disables an active patch', () => {
 		runToggle(tmpDir, '001');
 		const manifest = loadManifest(tmpDir);
-		const patch = manifest.files['config.ts']!.patches[0]!;
+		const patch = manifest.files['config.ts']?.patches[0];
+		expect(patch).toBeDefined();
 		expect(patch.enabled).toBe(false);
 		expect(patch.status).toBe('disabled');
 	});
@@ -35,7 +36,7 @@ describe('runToggle', () => {
 		runToggle(tmpDir, '001');
 		runToggle(tmpDir, '001');
 		const manifest = loadManifest(tmpDir);
-		expect(manifest.files['config.ts']!.patches[0]!.enabled).toBe(true);
+		expect(manifest.files['config.ts']?.patches[0]?.enabled).toBe(true);
 	});
 
 	it('throws for nonexistent patch', () => {

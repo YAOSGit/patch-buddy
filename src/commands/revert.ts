@@ -25,11 +25,9 @@ export function runRevert(projectRoot: string, filterFile?: string): string[] {
 				.readdirSync(patchDir)
 				.sort()
 				.filter((f) => f.startsWith(`${p.id}-`));
-			if (patchFiles.length === 0) continue;
-			const diff = fs.readFileSync(
-				path.join(patchDir, patchFiles[0]!),
-				'utf-8',
-			);
+			const firstPatch = patchFiles[0];
+			if (!firstPatch) continue;
+			const diff = fs.readFileSync(path.join(patchDir, firstPatch), 'utf-8');
 
 			const reversed = reverseDiff(diff);
 			const result = applyPatch(content, reversed);
@@ -63,10 +61,11 @@ function reverseDiff(diff: string): string {
 		} else if (line.startsWith('@@')) {
 			const match = /@@ -(\d+),(\d+) \+(\d+),(\d+) @@/.exec(line);
 			if (match) {
-				const oldStart = parseInt(match[1]!, 10);
-				const oldCount = parseInt(match[2]!, 10);
-				const newStart = parseInt(match[3]!, 10);
-				const newCount = parseInt(match[4]!, 10);
+				const [, m1, m2, m3, m4] = match;
+				const oldStart = parseInt(m1 ?? '0', 10);
+				const oldCount = parseInt(m2 ?? '0', 10);
+				const newStart = parseInt(m3 ?? '0', 10);
+				const newCount = parseInt(m4 ?? '0', 10);
 
 				// In the reversed diff, the "old" file is the forward patch's "new" file.
 				// newStart is correct for the reversed old side.

@@ -36,7 +36,7 @@ describe('runSnap', () => {
 		expect(fs.existsSync(path.join(patchDir, '.baseline'))).toBe(false);
 
 		const manifest = loadManifest(tmpDir);
-		expect(manifest.files[slug]!.patches).toHaveLength(1);
+		expect(manifest.files[slug]?.patches).toHaveLength(1);
 	});
 
 	it('throws when no baseline and no patches exist', () => {

@@ -31,8 +31,8 @@ describe('runList', () => {
 
 		const result = runList(tmpDir);
 		expect(result).toHaveLength(1);
-		expect(result[0]!.targetPath).toBe('config.ts');
-		expect(result[0]!.patches).toHaveLength(1);
+		expect(result[0]?.targetPath).toBe('config.ts');
+		expect(result[0]?.patches).toHaveLength(1);
 	});
 
 	it('filters by file when specified', () => {
@@ -49,6 +49,6 @@ describe('runList', () => {
 
 		const result = runList(tmpDir, 'a.ts');
 		expect(result).toHaveLength(1);
-		expect(result[0]!.targetPath).toBe('a.ts');
+		expect(result[0]?.targetPath).toBe('a.ts');
 	});
 });

@@ -1,5 +1,4 @@
 import { Box, Text } from 'ink';
-import type React from 'react';
 import { theme } from '../../../theme.js';
 import type { WatcherEvent } from '../../hooks/useWatcher/index.js';
 
@@ -27,7 +26,7 @@ export function WatcherLog({ events, isRunning }: WatcherLogProps) {
 			{events.length === 0 ? (
 				<Text color="gray">Waiting for file changes...</Text>
 			) : (
-				events.slice(-5).map((event, i) => {
+				events.slice(-5).map((event) => {
 					const color =
 						event.type === 'applied'
 							? theme.success
@@ -35,8 +34,9 @@ export function WatcherLog({ events, isRunning }: WatcherLogProps) {
 								? theme.error
 								: 'gray';
 					const time = event.timestamp.toLocaleTimeString();
+					const eventKey = `${event.timestamp.getTime()}-${event.file}`;
 					return (
-						<Text key={`${time}-${i}`} color={color}>
+						<Text key={eventKey} color={color}>
 							{`[${time}] ${event.file}: ${event.message}`}
 						</Text>
 					);

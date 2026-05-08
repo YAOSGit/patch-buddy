@@ -98,7 +98,8 @@ export function togglePatch(
 	for (const [slug, file] of Object.entries(manifest.files)) {
 		const idx = file.patches.findIndex((p) => p.id === patchId);
 		if (idx !== -1) {
-			const patch = file.patches[idx]!;
+			const patch = file.patches[idx];
+			if (!patch) return null;
 			const newEnabled = !patch.enabled;
 			const newStatus = newEnabled ? 'active' : 'disabled';
 			const patches = file.patches.map((p, i) =>

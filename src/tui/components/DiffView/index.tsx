@@ -1,5 +1,4 @@
 import { Box, Text, useInput, useStdout } from 'ink';
-import type React from 'react';
 import { useMemo, useState } from 'react';
 import { theme } from '../../../theme.js';
 
@@ -82,7 +81,8 @@ export function DiffView({
 				</Text>
 			</Box>
 			<Box flexDirection="column" flexGrow={1} marginTop={1}>
-				{visibleLines.map((line, i) => {
+				{visibleLines.map((line, offset) => {
+					const lineNumber = scrollY + offset;
 					let color: string | undefined;
 					if (line.startsWith('+') && !line.startsWith('+++'))
 						color = theme.success;
@@ -95,7 +95,7 @@ export function DiffView({
 					const sliced = line.slice(scrollX, scrollX + viewportWidth);
 
 					return (
-						<Text key={`${scrollY}-${i}`} color={color} wrap="truncate">
+						<Text key={`line-${lineNumber}`} color={color} wrap="truncate">
 							{sliced || ' '}
 						</Text>
 					);

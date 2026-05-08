@@ -1,5 +1,4 @@
 import { render } from 'ink-testing-library';
-import React from 'react';
 import stripAnsi from 'strip-ansi';
 import { describe, expect, it } from 'vitest';
 import { PatchDetail } from './index.js';

@@ -1,5 +1,4 @@
 import { Box, Text, useInput } from 'ink';
-import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { theme } from '../../../theme.js';
 import type { Manifest, PatchEntry } from '../../../types/Manifest/index.js';
@@ -31,7 +30,7 @@ export function PatchList({ manifest, selectedPatchId }: PatchListProps) {
 		return result;
 	}, [manifest]);
 
-	const [cursor, setCursor] = useState(0);
+	const [_cursor, setCursor] = useState(0);
 
 	// Auto-select first patch on mount
 	useEffect(() => {
@@ -44,7 +43,7 @@ export function PatchList({ manifest, selectedPatchId }: PatchListProps) {
 		}
 	}, [patchItems, selectedPatchId, ui]);
 
-	useInput((input, key) => {
+	useInput((_input, key) => {
 		if (ui.activeOverlay !== 'none' || ui.inputActive || ui.confirmation)
 			return;
 		if (ui.expandedPatchId) return;

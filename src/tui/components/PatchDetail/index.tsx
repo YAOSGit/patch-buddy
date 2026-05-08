@@ -1,5 +1,4 @@
 import { Box, Text } from 'ink';
-import type React from 'react';
 import { theme } from '../../../theme.js';
 
 interface PatchDetailProps {
@@ -10,7 +9,7 @@ export function PatchDetail({ diff }: PatchDetailProps) {
 	const lines = diff.split('\n');
 	return (
 		<Box flexDirection="column" paddingX={1}>
-			{lines.map((line, i) => {
+			{lines.map((line, idx) => {
 				let color: string | undefined;
 				if (line.startsWith('+') && !line.startsWith('+++'))
 					color = theme.success;
@@ -18,7 +17,8 @@ export function PatchDetail({ diff }: PatchDetailProps) {
 					color = theme.error;
 				if (line.startsWith('@@')) color = theme.info;
 				return (
-					<Text key={i} color={color}>
+					// biome-ignore lint/suspicious/noArrayIndexKey: diff lines are static and have no natural unique key
+					<Text key={idx} color={color}>
 						{line}
 					</Text>
 				);
